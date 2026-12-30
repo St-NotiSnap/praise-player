@@ -14,6 +14,10 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 main,.bar{max-width:760px;margin:auto;padding-inline:16px}
+main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+#zf{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .25s}
+#zf.show{opacity:1;pointer-events:auto}
+#zf button{width:48px;min-height:48px;padding:0;border:0;border-radius:24px;background:#17101dcc;color:#fff;font-size:22px;box-shadow:0 2px 8px #0004}
 #stage{position:sticky;top:0;z-index:2;background:#17101d;color:#fff}
 #video{width:calc((200px + min(100vw,760px,75vh))/2);min-height:200px;margin:auto;aspect-ratio:16/9;background:#000}
 #video iframe,#player{display:block;width:100%;height:100%;border:0}
@@ -71,6 +75,7 @@ details{margin:20px 0 48px}summary{min-height:44px;font-weight:700;cursor:pointe
   <input id="file" type="file" accept="application/pdf,.pdf,image/*" hidden>
   <p id="dmsg" class="sub" role="status"></p>
   <div id="pages"></div>
+  <div id="zf"><button id="zout" aria-label="악보 작게">－</button><button id="zin" aria-label="악보 크게">＋</button></div>
 </section>
 <main>
   <h1>찬양 연속듣기</h1>
@@ -322,8 +327,11 @@ $('del').onclick=async()=>{
   files=[];P.sheets=[];P.save();show();
 };
 P.changed=()=>{if(tab!=='list')show()};
-const size=d=>{zoom=Math.min(300,Math.max(50,zoom+d));show()};
+const size=async d=>{const p=$('pages'),top=p.getBoundingClientRect().top+scrollY,h=p.offsetHeight||1,r=(scrollY-top)/h;zoom=Math.min(300,Math.max(50,zoom+d));p.style.minHeight=h+'px';await show();p.style.minHeight='';if(r>0)scrollTo(0,top+r*p.offsetHeight)};
 $('in').onclick=()=>size(25);$('out').onclick=()=>size(-25);
+let zt;const zshow=()=>{const on=!$('docs').hidden&&!$('tools').hidden;$('zf').classList.toggle('show',on);clearTimeout(zt);if(on)zt=setTimeout(()=>$('zf').classList.remove('show'),1500)};
+addEventListener('scroll',zshow,{passive:true});
+$('zin').onclick=()=>{size(25);zshow()};$('zout').onclick=()=>{size(-25);zshow()};
 store('readonly',s=>s.getAll()).then(a=>{if(!files.length)files=a;if(tab!=='list')show()}).catch(()=>{});
 }
 </script>

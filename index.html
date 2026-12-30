@@ -15,9 +15,6 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 main,.bar{max-width:760px;margin:auto;padding-inline:16px}
 main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
-#zf{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .25s}
-#zf.show{opacity:1;pointer-events:auto}
-#zf button{width:48px;min-height:48px;padding:0;border:0;border-radius:24px;background:#17101dcc;color:#fff;font-size:22px;box-shadow:0 2px 8px #0004}
 #stage{position:sticky;top:0;z-index:2;background:#17101d;color:#fff}
 #video{width:calc((200px + min(100vw,760px,75vh))/2);min-height:200px;margin:auto;aspect-ratio:16/9;background:#000}
 #video iframe,#player{display:block;width:100%;height:100%;border:0}
@@ -50,7 +47,7 @@ nav{display:flex;max-width:760px;margin:auto;border-top:1px solid #ffffff33}
 nav button{flex:1;border:0;border-radius:0;border-bottom:3px solid transparent;padding:0 4px}
 nav button[aria-pressed=true]{border-color:#ff8fb1;font-weight:700}
 #docs{max-width:1100px;margin:auto;padding-bottom:32px}
-#tools,#panel{padding:8px 12px}#uprow{align-items:center;flex-wrap:nowrap}#upload{flex:none}#change{margin-left:auto}
+#tools,#panel{padding:8px 12px}#uprow{align-items:center;flex-wrap:nowrap}#upload{flex:none}#out{margin-left:auto}#tools{position:sticky;z-index:1;background:#fff;transition:opacity .25s}#tools.idle{opacity:0;pointer-events:none}
 #dmsg{margin:0;padding:0 12px 8px}#dmsg:empty{display:none}#dmsg a{color:var(--ac)}
 #pages{overflow-x:auto}
 #pages iframe{display:block;width:100%;height:calc(100vh - 380px);height:calc(100dvh - 380px);min-height:420px;border:0}
@@ -68,14 +65,13 @@ details{margin:0 0 12px}summary{min-height:44px;font-weight:700;cursor:pointer}
   <nav aria-label="화면 선택"><button data-tab="list" aria-pressed="true">곡 목록</button><button data-tab="form" aria-pressed="false">송폼</button></nav>
 </section>
 <section id="docs" hidden>
-  <div id="tools" class="row"><button id="out" aria-label="악보 작게">－</button><button id="in" aria-label="악보 크게">＋</button><button id="change" class="main">송폼 업로드</button></div>
+  <div id="tools" class="row"><button id="change" class="main">송폼 업로드</button><button id="out" aria-label="악보 작게">－</button><button id="in" aria-label="악보 크게">＋</button></div>
   <div id="panel">
     <div class="row" id="uprow"><button id="upload" class="main">송폼 업로드</button><span class="sub">송폼 PDF나 사진을 올려주세요.</span></div>
   </div>
   <input id="file" type="file" accept="application/pdf,.pdf,image/*" hidden>
   <p id="dmsg" class="sub" role="status"></p>
   <div id="pages"></div>
-  <div id="zf"><button id="zout" aria-label="악보 작게">－</button><button id="zin" aria-label="악보 크게">＋</button></div>
 </section>
 <main>
   <h1>찬양 연속듣기</h1>
@@ -293,9 +289,11 @@ $('file').onchange=async()=>{
 P.changed=()=>{if(tab!=='list')show()};
 const size=async d=>{const p=$('pages'),top=p.getBoundingClientRect().top+scrollY,h=p.offsetHeight||1,r=(scrollY-top)/h;zoom=Math.min(300,Math.max(50,zoom+d));p.style.minHeight=h+'px';await show();p.style.minHeight='';if(r>0)scrollTo(0,top+r*p.offsetHeight)};
 $('in').onclick=()=>size(25);$('out').onclick=()=>size(-25);
-let zt;const zshow=()=>{const on=!$('docs').hidden&&!$('tools').hidden;$('zf').classList.toggle('show',on);clearTimeout(zt);if(on)zt=setTimeout(()=>$('zf').classList.remove('show'),1500)};
+// 송폼 위 버튼 줄은 스크롤해도 영상 아래에 붙어 있고, 멈추면 잠시 뒤 사라졌다가 다시 스크롤하면 보인다
+const st=$('stage'),tl=$('tools');new ResizeObserver(()=>tl.style.top=st.offsetHeight+'px').observe(st);
+let zt;const zshow=()=>{tl.classList.remove('idle');clearTimeout(zt);zt=setTimeout(()=>{if($('docs').getBoundingClientRect().top<st.offsetHeight)tl.classList.add('idle')},1500)};
 addEventListener('scroll',zshow,{passive:true});
-$('zin').onclick=()=>{size(25);zshow()};$('zout').onclick=()=>{size(-25);zshow()};
+for(const i of ['in','out'])tl.querySelector('#'+i).addEventListener('click',zshow);
 store('readonly',s=>s.getAll()).then(a=>{if(!files.length)files=a;if(tab!=='list')show()}).catch(()=>{});
 }
 </script>

@@ -191,14 +191,7 @@ function take(text){
 }
 $('make').onclick=()=>{if(take($('text').value)){$('text').value='';if(ready)go(items.findIndex(i=>i.c))}};
 const box=m=>{$('edit').hidden=false;$('edit').open=true;$('text').focus();say(m)};
-$('paste').onclick=async()=>{
-  let t='',late=false;
-  const wait=setTimeout(()=>{late=true;box('복사한 내용을 읽지 못했어요. 아래 칸을 길게 눌러 붙여넣고 ‘목록 만들기’를 눌러주세요.')},4000);
-  try{t=await navigator.clipboard.readText()}catch{t=''}
-  clearTimeout(wait);
-  if(!/youtu\.?be/i.test(t||'')){if(!late)box(t?'복사한 내용에 유튜브 링크가 없어요. 카톡 송리스트를 복사했는지 확인하거나, 아래 칸에 붙여넣어 주세요.':'복사한 내용을 읽지 못했어요. 아래 칸을 길게 눌러 붙여넣고 ‘목록 만들기’를 눌러주세요.');return}
-  if(take(t)&&ready)go(items.findIndex(i=>i.c));
-};
+$('paste').onclick=()=>{const e=$('edit');if(!e.hidden&&e.open){e.hidden=true;say('');return}box('카톡 송리스트를 아래 칸에 붙여 넣고 ‘목록 만들기’를 눌러주세요.')};
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
   onReady(){ready=true;cue()},
   onStateChange(e){if(e.data===0)step()},
@@ -212,7 +205,7 @@ const start=()=>{
   return false;};
 addEventListener('hashchange',start);
 try{localStorage.removeItem('praise')}catch{}
-if(!start()){const m=$('msg').textContent;let s=[];try{s=unpack(localStorage.getItem(KEY)||'')}catch{}load(s);say(m||(s.length?'':'카톡 송리스트를 복사한 뒤 ‘송리스트 업로드’를 눌러주세요.'))}
+if(!start()){const m=$('msg').textContent;let s=[];try{s=unpack(localStorage.getItem(KEY)||'')}catch{}load(s);say(m||(s.length?'':'‘송리스트 업로드’를 눌러 카톡 송리스트를 붙여 넣어 주세요.'))}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';
 api.onerror=()=>say('유튜브에 연결하지 못했어요. 인터넷 연결을 확인해주세요.');document.head.append(api);

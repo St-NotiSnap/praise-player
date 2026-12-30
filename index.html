@@ -25,15 +25,16 @@ button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius
 button.main{background:var(--ac);color:var(--acink);border-color:transparent;font-weight:700}
 .bar button[aria-pressed=true]{background:#fff;color:#17101d}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-h1{font-size:24px;line-height:1.2;margin:14px 0 10px}
+h1{font-size:19px;line-height:1.2;margin:12px 0 8px}
+.row button{font-size:14px;min-height:40px;padding:0 12px}
 #msg{margin:8px 0;color:var(--ac)}#msg:empty{margin:4px 0}
 ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:6px;padding:0;font-size:14px;border-bottom:1px solid var(--line)}
 li.on{background:var(--on)}
-li label{display:grid;place-items:center;height:44px}
-li input[type=checkbox]{width:24px;height:24px;accent-color:var(--ac)}
-li button{border:0;padding:6px 0;text-align:start;overflow-wrap:anywhere}
-li button{min-height:48px}li button::before{content:'\25B6\FE0E';color:var(--ac);font-size:13px;margin-right:8px}
+li label{display:grid;place-items:center;height:40px}
+li input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
+li button{border:0;padding:4px 0;font-size:14px;text-align:start;overflow-wrap:anywhere}
+li button{min-height:40px}li button::before{content:'\25B6\FE0E';color:var(--ac);font-size:11px;margin-right:6px}
 li.on button{font-weight:700}
 li.bad button{text-decoration:line-through;color:var(--sub)}
 li a{grid-column:2/4;color:var(--ac);padding-bottom:8px}
@@ -76,8 +77,8 @@ details{margin:20px 0 48px}summary{min-height:44px;font-weight:700;cursor:pointe
   <div class="row"><button id="paste" class="main">링크 업로드</button><button id="play" class="main">선택한 곡 재생</button></div>
   <p id="msg" role="status"></p>
   <ul id="list"></ul>
-  <p class="sub">‘링크 업로드’는 복사해 둔 카톡 송리스트로 새 목록을 만들어요. 듣지 않을 곡은 체크를 빼세요. 제목을 누르면 바로 재생되고, 끝나면 체크한 다음 곡으로 이어져요. 재생이 시작되지 않으면 영상 화면을 한 번 눌러주세요.</p>
-  <details id="edit"><summary>카톡 내용으로 새 목록 만들기</summary>
+  <p class="sub">제목을 누르면 바로 재생되고, 끝나면 체크한 다음 곡으로 이어져요.</p>
+  <details id="edit" hidden><summary>카톡 내용 붙여넣기</summary>
     <textarea id="text" aria-label="카톡 내용" placeholder="카톡 메시지를 그대로 붙여넣으세요"></textarea>
     <button id="make" class="main">목록 만들기</button>
   </details>
@@ -211,11 +212,11 @@ function take(text){
   if(!a.length&&a.sheets.length&&items.length){P.sheets=a.sheets.slice(-1);P.changed();save();say('송폼을 바꿨어요.');return true}
   if(!a.length){say('유튜브 링크를 찾지 못했어요.');return false}
   history.replaceState(null,'',location.pathname+location.search);
-  load(a);$('edit').open=false;say(`${a.length}개 영상을 찾았어요.`+(a.sheets.length?' 송폼도 있어요.':''));scrollTo(0,0);return true;
+  load(a);$('edit').open=false;$('edit').hidden=true;say(`${a.length}개 영상을 찾았어요.`+(a.sheets.length?' 송폼도 있어요.':''));scrollTo(0,0);return true;
 }
 $('make').onclick=()=>take($('text').value);
 $('paste').onclick=async()=>{
-  let t;try{t=await navigator.clipboard.readText()}catch{$('edit').open=true;$('text').focus();return say('아래 칸을 길게 눌러 붙여넣어 주세요.')}
+  let t;try{t=await navigator.clipboard.readText()}catch{$('edit').hidden=false;$('edit').open=true;$('text').focus();return say('아래 칸을 길게 눌러 붙여넣어 주세요.')}
   if(take(t)&&ready)go(items.findIndex(i=>i.c));
 };
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{

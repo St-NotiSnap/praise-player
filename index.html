@@ -17,16 +17,16 @@ main,.bar{max-width:760px;margin:auto;padding-inline:16px}
 #stage{position:sticky;top:0;z-index:2;background:#17101d;color:#fff}
 #video{max-width:min(760px,75vh);margin:auto;aspect-ratio:16/9;background:#000}
 #video iframe,#player{display:block;width:100%;height:100%;border:0}
-.bar{padding-block:10px}
-#now{margin:0 0 8px;font-weight:700;overflow-wrap:anywhere}
+.bar{padding-block:8px}
+#now{margin:0;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .bar button{border-color:#ffffff55}
 button.main{background:var(--ac);color:var(--acink);border-color:transparent;font-weight:700}
 .bar button[aria-pressed=true]{background:#fff;color:#17101d}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-h1{font-size:26px;line-height:1.2;margin:22px 0 12px}
-#msg{min-height:24px;margin:10px 0;color:var(--ac)}
+h1{font-size:24px;line-height:1.2;margin:14px 0 10px}
+#msg{margin:8px 0;color:var(--ac)}#msg:empty{margin:4px 0}
 ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 li.on{background:var(--on)}
@@ -44,18 +44,11 @@ textarea{height:220px;resize:vertical;margin-bottom:8px}
 nav{display:flex;max-width:760px;margin:auto;border-top:1px solid #ffffff33}
 nav button{flex:1;border:0;border-radius:0;border-bottom:3px solid transparent;padding:0 4px}
 nav button[aria-pressed=true]{border-color:#ff8fb1;font-weight:700}
-.sheet #stage{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:1fr auto}
-.sheet #video{grid-row:1/3;width:200px;height:200px;aspect-ratio:auto;margin:0}
-.sheet .bar{width:100%;margin:0;padding:10px;display:flex;flex-direction:column;justify-content:space-between}
-.sheet #now{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.35;margin:0}
-.sheet #play{display:none}
-.sheet nav{width:100%;margin:0}
 #docs{max-width:1100px;margin:auto;padding-bottom:32px}
 #tools,#panel{padding:8px 12px}#change{margin-left:auto}
-#lform{margin:14px 0 0}#lurl{flex:1 1 180px;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px}
 #dmsg{margin:0;padding:0 12px 8px}#dmsg:empty{display:none}#dmsg a{color:var(--ac)}
 #pages{overflow-x:auto}
-#pages iframe{display:block;width:100%;height:calc(100vh - 262px);height:calc(100dvh - 262px);min-height:420px;border:0}
+#pages iframe{display:block;width:100%;height:calc(100vh - 380px);height:calc(100dvh - 380px);min-height:420px;border:0}
 .pg{background:#fff;margin:0 0 6px}.pg canvas,.pg img{display:block;width:100%}
 details{margin:20px 0 48px}summary{min-height:44px;font-weight:700;cursor:pointer}
 .sub{color:var(--sub);font-size:14px}
@@ -66,7 +59,6 @@ details{margin:20px 0 48px}summary{min-height:44px;font-weight:700;cursor:pointe
   <div id="video"><div id="player"></div></div>
   <div class="bar">
     <p id="now" aria-live="polite">재생할 곡을 골라주세요</p>
-    <div class="row"><button id="play" class="main">선택한 곡 재생</button></div>
   </div>
   <nav aria-label="화면 선택"><button data-tab="list" aria-pressed="true">곡 목록</button><button data-tab="form" aria-pressed="false">송폼</button></nav>
 </section>
@@ -74,7 +66,6 @@ details{margin:20px 0 48px}summary{min-height:44px;font-weight:700;cursor:pointe
   <div id="tools" class="row"><button id="out" aria-label="악보 작게">－</button><button id="in" aria-label="악보 크게">＋</button><button id="change" aria-expanded="false">새 송폼 넣기</button></div>
   <div id="panel">
     <div class="row"><button id="upload" class="main">송폼 업로드</button><button id="del">삭제</button></div>
-    <form id="lform"><label for="lurl">또는 링크로 넣기 (구글 드라이브, .pdf 주소)</label><div class="row"><input id="lurl" type="url" inputmode="url" placeholder="https://drive.google.com/…"><button>넣기</button></div></form>
     <p class="sub">단톡방에서 받은 송폼 PDF나 사진을 올려주세요. 이 휴대폰에 저장되어 다음에 열어도 그대로 있어요.</p>
   </div>
   <input id="file" type="file" accept="application/pdf,.pdf,image/*" hidden>
@@ -83,7 +74,7 @@ details{margin:20px 0 48px}summary{min-height:44px;font-weight:700;cursor:pointe
 </section>
 <main>
   <h1>찬양 연속듣기</h1>
-  <div class="row"><button id="paste" class="main">링크 업로드</button></div>
+  <div class="row"><button id="paste" class="main">링크 업로드</button><button id="play" class="main">선택한 곡 재생</button></div>
   <p id="msg" role="status"></p>
   <ul id="list"></ul>
   <p class="sub">‘링크 업로드’는 복사해 둔 카톡 송리스트로 새 목록을 만들어요. 듣지 않을 곡은 체크를 빼세요. 제목을 누르면 바로 재생되고, 끝나면 체크한 다음 곡으로 이어져요. 재생이 시작되지 않으면 영상 화면을 한 번 눌러주세요.</p>
@@ -324,11 +315,6 @@ $('file').onchange=async()=>{
   try{await store('readwrite',s=>{s.clear();return s.put(f)})}catch{temp=true}
   files=[f];P.sheets=[];P.save();await show();
   if(temp)say('이 브라우저에 저장하지 못해서, 페이지를 닫으면 송폼이 사라져요.');
-};
-$('lform').onsubmit=async e=>{
-  e.preventDefault();const x=P.sheet($('lurl').value.trim(),'송폼');
-  if(!x)return say('구글 드라이브의 파일 링크나 .pdf로 끝나는 https 주소를 넣어주세요.');
-  files=[];P.sheets=[x];P.save();$('lurl').value='';await wipe().catch(()=>{});show();
 };
 $('del').onclick=async()=>{
   if(!armed){armed=true;$('del').textContent='한 번 더 누르면 삭제';return}

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>찬양 연속듣기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:title" content="찬양 연속듣기">
+<meta property="og:description" content="곡을 골라 시작 시간 그대로 이어서 들어요">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17131c);--ink:light-dark(#211a2b,#f3eef8);--sub:light-dark(#655c70,#b3a8c0);--line:light-dark(#e4dfea,#372f42);--on:light-dark(#f6e9ef,#3a2030);--ac:light-dark(#b3174f,#ff8fb1);--acink:light-dark(#fff,#2a0815)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main,.bar{max-width:760px;margin:auto;padding-inline:16px}
+#stage{position:sticky;top:0;z-index:2;background:#17101d;color:#fff}
+#video{max-width:min(760px,75vh);margin:auto;aspect-ratio:16/9;background:#000}
+#video iframe,#player{display:block;width:100%;height:100%;border:0}
+.bar{padding-block:10px}
+#now{margin:0 0 8px;font-weight:700;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.bar button{border-color:#ffffff55}
+button.main{background:var(--ac);color:var(--acink);border-color:transparent;font-weight:700}
+.bar button[aria-pressed=true]{background:#fff;color:#17101d}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+h1{font-size:26px;line-height:1.2;margin:22px 0 12px}
+#msg{min-height:24px;margin:10px 0;color:var(--ac)}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+li.on{background:var(--on)}
+li label{display:grid;place-items:center;height:44px}
+li input[type=checkbox]{width:24px;height:24px;accent-color:var(--ac)}
+li button{border:0;padding:6px 0;text-align:start;overflow-wrap:anywhere}
+li button{min-height:48px}li button::before{content:'\25B6\FE0E';color:var(--ac);font-size:13px;margin-right:8px}
+li.on button{font-weight:700}
+li.bad button{text-decoration:line-through;color:var(--sub)}
+li a{grid-column:2/4;color:var(--ac);padding-bottom:8px}
+textarea{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px}
+.from{color:var(--sub);font-size:14px;white-space:nowrap;padding-right:4px}
+textarea{height:220px;resize:vertical;margin-bottom:8px}
+[hidden]{display:none!important}
+nav{display:flex;max-width:760px;margin:auto;border-top:1px solid #ffffff33}
+nav button{flex:1;border:0;border-radius:0;border-bottom:3px solid transparent;padding:0 4px}
+nav button[aria-pressed=true]{border-color:#ff8fb1;font-weight:700}
+.sheet #stage{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:1fr auto}
+.sheet #video{grid-row:1/3;width:200px;height:200px;aspect-ratio:auto;margin:0}
+.sheet .bar{width:100%;margin:0;padding:10px;display:flex;flex-direction:column;justify-content:space-between}
+.sheet #now{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.35;margin:0}
+.sheet #play{display:none}
+.sheet nav{width:100%;margin:0}
+#docs{max-width:1100px;margin:auto;padding-bottom:32px}
+#tools,#panel{padding:8px 12px}#change{margin-left:auto}
+#lform{margin:14px 0 0}#lurl{flex:1 1 180px;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px}
+#dmsg{margin:0;padding:0 12px 8px}#dmsg:empty{display:none}#dmsg a{color:var(--ac)}
+#pages{overflow-x:auto}
+#pages iframe{display:block;width:100%;height:calc(100vh - 262px);height:calc(100dvh - 262px);min-height:420px;border:0}
+.pg{background:#fff;margin:0 0 6px}.pg canvas,.pg img{display:block;width:100%}
+details{margin:20px 0 48px}summary{min-height:44px;font-weight:700;cursor:pointer}
+.sub{color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<section id="stage">
+  <div id="video"><div id="player"></div></div>
+  <div class="bar">
+    <p id="now" aria-live="polite">재생할 곡을 골라주세요</p>
+    <div class="row"><button id="play" class="main">선택한 곡 재생</button></div>
+  </div>
+  <nav aria-label="화면 선택"><button data-tab="list" aria-pressed="true">곡 목록</button><button data-tab="form" aria-pressed="false">송폼</button></nav>
+</section>
+<section id="docs" hidden>
+  <div id="tools" class="row"><button id="out" aria-label="악보 작게">－</button><button id="in" aria-label="악보 크게">＋</button><button id="change" aria-expanded="false">새 송폼 넣기</button></div>
+  <div id="panel">
+    <div class="row"><button id="upload" class="main">송폼 업로드</button><button id="del">삭제</button></div>
+    <form id="lform"><label for="lurl">또는 링크로 넣기 (구글 드라이브, .pdf 주소)</label><div class="row"><input id="lurl" type="url" inputmode="url" placeholder="https://drive.google.com/…"><button>넣기</button></div></form>
+    <p class="sub">단톡방에서 받은 송폼 PDF나 사진을 올려주세요. 이 휴대폰에 저장되어 다음에 열어도 그대로 있어요.</p>
+  </div>
+  <input id="file" type="file" accept="application/pdf,.pdf,image/*" hidden>
+  <p id="dmsg" class="sub" role="status"></p>
+  <div id="pages"></div>
+</section>
+<main>
+  <h1>찬양 연속듣기</h1>
+  <div class="row"><button id="paste" class="main">링크 업로드</button></div>
+  <p id="msg" role="status"></p>
+  <ul id="list"></ul>
+  <p class="sub">‘링크 업로드’는 복사해 둔 카톡 송리스트로 새 목록을 만들어요. 듣지 않을 곡은 체크를 빼세요. 제목을 누르면 바로 재생되고, 끝나면 체크한 다음 곡으로 이어져요. 재생이 시작되지 않으면 영상 화면을 한 번 눌러주세요.</p>
+  <details id="edit"><summary>카톡 내용으로 새 목록 만들기</summary>
+    <textarea id="text" aria-label="카톡 내용" placeholder="카톡 메시지를 그대로 붙여넣으세요"></textarea>
+    <button id="make" class="main">목록 만들기</button>
+  </details>
+</main>
+<script>
+{
+const SAMPLE=`2. 성령이여 임하소서 C
+https://youtu.be/GYMdkme0NmU
+
+2. 나의 반석이신 하나님 G
+밴드: https://www.youtube.com/watch?v=nQp08Ej6zuo
+보컬: https://www.youtube.com/watch?v=mAMuubxco98
+
+3. 함께 지어져가네 F - G
+https://www.youtube.com/watch?v=TtH4qHWdTto
++
+4. 기대 A
+https://youtu.be/uOUpjKfqQOY?t=243
+
+입례 찬송가:
+550장 시온의 영광이 빛나는 아침
+**1~4절
+https://www.youtube.com/watch?v=K482B2Sw4dY
+
+연합찬양팀 특송:
+나의 사랑 나의 어여쁜 자야 E- F
+https://www.youtube.com/watch?v=-LA2UkeA6t4
+
+교역자 특송:
+우리가 교회입니다 D - E - F - G
+https://www.youtube.com/watch?v=ex-U3q_9brg
+
+셀러브레이션:
+1. 성령의 불타는 교회
++
+2. 부흥 있으리라 G
+https://www.youtube.com/watch?v=y6hW8EiZySc`;
+const $=i=>document.getElementById(i);
+const P=window.praise={sheets:[],changed(){},save(){save()}};
+let items=[],cur=-1,yt=null,ready=false;
+
+function secs(v){
+  v=String(v||'').trim();
+  if(/^\d+(:\d{1,2}){1,2}$/.test(v))return v.split(':').reduce((a,b)=>a*60+ +b,0);
+  const m=v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+  return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0;
+}
+const clock=s=>{const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+function video(raw){
+  let u;try{u=new URL(/^https?:/i.test(raw)?raw:'https://'+raw)}catch{return null}
+  const p=u.pathname.split('/');
+  const id=u.hostname.endsWith('youtu.be')?p[1]:u.searchParams.get('v')||(/^(shorts|live|embed)$/.test(p[1])?p[2]:'');
+  return /^[\w-]{11}$/.test(id||'')?{id,s:secs(u.searchParams.get('t')||u.searchParams.get('start')||u.hash.replace(/^#t=/,''))}:null;
+}
+
+P.sheet=(raw,name)=>{
+  let u;try{u=new URL(raw)}catch{return null}
+  if(u.protocol!=='https:')return null;
+  const h=u.hostname,g=/^(drive|docs)\.google\.com$/.test(h);
+  const id=g&&(u.pathname.match(/\/d\/([\w-]{10,})/)||[])[1]||(h==='drive.google.com'&&u.searchParams.get('id'));
+  if(g){
+    if(!/^[\w-]{10,}$/.test(id||''))return null;
+    const doc=(u.pathname.match(/^\/(document|presentation|spreadsheets)\//)||[])[1],k=u.searchParams.get('resourcekey');
+    return {url:raw,name,view:(h==='docs.google.com'&&doc?`https://docs.google.com/${doc}/d/${id}/preview`:`https://drive.google.com/file/d/${id}/preview`)+(k?'?resourcekey='+encodeURIComponent(k):'')};
+  }
+  if(/\.pdf$/i.test(u.pathname))return {url:raw,name,type:'application/pdf'};
+  if(/\.(jpe?g|png|webp|gif)$/i.test(u.pathname))return {url:raw,name,type:'image/link'};
+  return null;
+};
+function parse(text){
+  const out=[];out.sheets=[];let pend=[],gap=false,title='';
+  const clean=s=>s.replace(/^\s*(\d+[.)]\s+|[*+\-•]+\s*)/,'').replace(/[:：]\s*$/,'').trim();
+  for(const line of text.split(/\r?\n/)){
+    if(!line.trim()){gap=true;continue}
+    const docs=(line.match(/https:\/\/[^\s<>"]+/gi)||[]).filter(u=>P.sheet(u));
+    if(docs.length){
+      const w=clean(docs.reduce((a,u)=>a.replace(u,''),line)),nm=[gap?'':pend.join(' · '),w].filter(Boolean).join(' · ');
+      docs.forEach(u=>out.sheets.push(P.sheet(u,nm||`송폼 ${out.sheets.length+1}`)));pend=[];gap=false;continue;
+    }
+    const urls=line.match(/(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtube\.com|youtu\.be)\/[^\s<>"]+/gi)||[];
+    const words=clean(urls.reduce((a,u)=>a.replace(u,''),line));
+    if(!urls.length){if(gap)pend=[];gap=false;if(words)pend.push(words);continue}
+    gap=false;
+    if(pend.length){title=pend.join(' · ');pend=[]}
+    for(const u of urls){const v=video(u);if(v)out.push({...v,t:[title,words].filter(Boolean).join(' · ')||`영상 ${out.length+1}`,c:true})}
+  }
+  return out;
+}
+const pack=()=>{const b=new TextEncoder().encode(JSON.stringify([...items.map(i=>[i.id,i.s,i.c?1:0,i.t]),...P.sheets.slice(-1).map(x=>['@',0,0,x.name,x.url])]));return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+function unpack(s){
+  try{
+    const a=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+    const out=a.filter(x=>/^[\w-]{11}$/.test(x[0])).map(x=>({id:x[0],s:Math.max(0,Math.floor(+x[1]||0)),c:!!x[2],t:String(x[3])}));
+    out.sheets=a.filter(x=>x[0]==='@').map(x=>P.sheet(String(x[4]),String(x[3]))).filter(Boolean);return out;
+  }catch{return []}
+}
+const save=()=>{try{localStorage.setItem('praise',pack())}catch{}};
+const say=m=>$('msg').textContent=m;
+
+function draw(){
+  $('list').replaceChildren(...items.map((it,i)=>{
+    const li=document.createElement('li');li.className=(i===cur?'on ':'')+(it.bad?'bad':'');
+    const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=it.c;c.setAttribute('aria-label',it.t+' 선택');
+    c.onchange=()=>{it.c=c.checked;save()};l.append(c);
+    const b=document.createElement('button');b.textContent=it.t;b.onclick=()=>go(i);
+    const s=document.createElement('span');s.className='from';if(it.s)s.textContent=clock(it.s)+'부터';
+    li.append(l,b,s);
+    if(it.bad){const a=document.createElement('a');a.href=`https://youtu.be/${it.id}?t=${it.s}`;a.target='_blank';a.rel='noopener';a.textContent='여기서 재생할 수 없어요. 유튜브에서 열기';li.append(a)}
+    return li;
+  }));
+}
+function go(i){
+  if(!ready)return say('유튜브 플레이어를 불러오는 중이에요. 잠시 후 다시 눌러주세요.');
+  cur=i;const it=items[i];it.bad=false;
+  $('now').textContent=it.t;say('');
+  yt.loadVideoById({videoId:it.id,startSeconds:it.s});draw();
+}
+function step(){
+  for(let i=cur+1;i<items.length;i++)if(items[i].c&&!items[i].bad)return go(i);
+  say('선택한 곡이 끝났어요.');
+}
+function cue(){
+  const it=items.find(i=>i.c);
+  if(ready&&it){cur=items.indexOf(it);$('now').textContent=it.t;yt.cueVideoById({videoId:it.id,startSeconds:it.s});draw()}
+}
+function load(a){items=a;P.sheets=(a.sheets||[]).slice(-1);P.changed();cur=-1;$('now').textContent='재생할 곡을 골라주세요';draw();save();cue()}
+
+$('play').onclick=()=>{const i=items.findIndex(x=>x.c);i<0?say('곡을 하나 이상 선택해주세요.'):go(i)};
+function take(text){
+  const a=parse(text);
+  if(!a.length&&a.sheets.length&&items.length){P.sheets=a.sheets.slice(-1);P.changed();save();say('송폼을 바꿨어요.');return true}
+  if(!a.length){say('유튜브 링크를 찾지 못했어요.');return false}
+  history.replaceState(null,'',location.pathname+location.search);
+  load(a);$('edit').open=false;say(`${a.length}개 영상을 찾았어요.`+(a.sheets.length?' 송폼도 있어요.':''));scrollTo(0,0);return true;
+}
+$('make').onclick=()=>take($('text').value);
+$('paste').onclick=async()=>{
+  let t;try{t=await navigator.clipboard.readText()}catch{$('edit').open=true;$('text').focus();return say('아래 칸을 길게 눌러 붙여넣어 주세요.')}
+  if(take(t)&&ready)go(items.findIndex(i=>i.c));
+};
+window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
+  onReady(){ready=true;cue()},
+  onStateChange(e){if(e.data===0)step()},
+  onError(){if(items[cur]){items[cur].bad=true;draw();step()}}
+}})};
+const start=()=>{
+  const q=new URLSearchParams(location.search),raw=location.hash.startsWith('#text=')?location.hash.slice(6):null;
+  let shared=['title','text','url'].map(k=>q.get(k)).filter(Boolean).join('\n');
+  if(raw!==null)try{shared=decodeURIComponent(raw)}catch{shared=raw}
+  if(shared){history.replaceState(null,'',location.pathname);if(take(shared))return true;}
+  return false;};
+addEventListener('hashchange',start);
+if(!start()){const m=$('msg').textContent;let s=[];try{s=unpack(localStorage.getItem('praise')||'')}catch{}load(s.length?s:parse(SAMPLE));say(m)}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';
+api.onerror=()=>say('유튜브에 연결하지 못했어요. 인터넷 연결을 확인해주세요.');document.head.append(api);
+}
+</script>
+<script>
+{
+// 송폼: 올린 파일은 이 기기(IndexedDB)에만, 링크는 목록과 함께 저장된다
+const $=i=>document.getElementById(i);
+const P=window.praise;
+let tab='list',files=[],zoom=100,turn=0,watch=null,pdf=null,lib=null,armed=false;
+const say=m=>$('dmsg').textContent=m;
+const db=new Promise((ok,no)=>{const q=indexedDB.open('praise',1);q.onupgradeneeded=()=>q.result.createObjectStore('files',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+db.catch(()=>{});
+const store=async(mode,f)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('files',mode),q=f(t.objectStore('files'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const mine=()=>[...P.sheets.slice(-1).map(x=>x),...files];
+const loadLib=()=>lib??=import('./pdfjs/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('pdfjs/pdf.worker.min.mjs',location.href.split(/[?#]/)[0]).href;return m}).catch(e=>{lib=null;throw e});
+
+const panel=v=>{$('panel').hidden=!v;$('change').setAttribute('aria-expanded',v)};
+$('change').onclick=()=>panel($('panel').hidden);
+function clear(){watch?.disconnect();watch=null;pdf?.destroy();pdf=null;$('pages').replaceChildren()}
+async function show(){
+  const my=++turn;clear();armed=false;
+  const f=mine()[0];
+  $('tools').hidden=!f;panel(!f);$('del').hidden=!f;$('del').textContent='삭제';
+  for(const i of ['in','out'])$(i).hidden=!f||!!f.view;
+  if(!f)return say('');
+  const note=(t='')=>{
+    say(t);
+    if(t&&f.url){const l=document.createElement('a');l.href=f.url;l.target='_blank';l.rel='noopener';l.textContent='새 창에서 열기';$('dmsg').append(' ',l)}
+  };
+  say('여는 중이에요…');
+  if(f.view){const i=document.createElement('iframe');i.src=f.view;i.title=f.name;$('pages').append(i);return note('송폼이 안 보이면')}
+  try{
+    if(f.type.startsWith('image/')){
+      const d=document.createElement('div'),im=new Image();d.className='pg';d.style.width=zoom+'%';im.alt=f.name;
+      const u=f.url||URL.createObjectURL(new Blob([f.data],{type:f.type}));im.src=u;
+      try{await im.decode()}finally{if(!f.url)URL.revokeObjectURL(u)}
+      if(my!==turn)return;d.append(im);$('pages').append(d);return note();
+    }
+    const L=await loadLib();if(my!==turn)return;
+    const base=new URL('pdfjs/',location.href.split(/[?#]/)[0]).href;
+    const doc=await L.getDocument({...(f.url?{url:f.url}:{data:new Uint8Array(f.data.slice(0))}),cMapUrl:base+'cmaps/',cMapPacked:true,standardFontDataUrl:base+'standard_fonts/',isEvalSupported:false}).promise;
+    if(my!==turn)return doc.destroy();
+    pdf=doc;
+    // 보이는 쪽 근처만 그려 휴대폰 메모리를 아낀다
+    watch=new IntersectionObserver(es=>es.forEach(async e=>{
+      const d=e.target;d.near=e.isIntersecting;
+      if(!d.near)return d.replaceChildren();
+      if(d.busy||d.firstChild)return;d.busy=true;
+      try{
+        const pg=await doc.getPage(+d.dataset.n),v=pg.getViewport({scale:1}),c=document.createElement('canvas');
+        const w=Math.min(d.clientWidth*Math.min(devicePixelRatio||1,2.5),2400),vp=pg.getViewport({scale:w/v.width});
+        c.width=vp.width;c.height=vp.height;c.setAttribute('role','img');c.setAttribute('aria-label',`${f.name} ${d.dataset.n}쪽`);
+        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+        if(my===turn&&d.near)d.replaceChildren(c);
+      }catch(x){if(my===turn)say('일부 쪽을 표시하지 못했어요.')}finally{d.busy=false}
+    }),{rootMargin:'800px 0px'});
+    for(let n=1;n<=doc.numPages;n++){
+      const v=(await doc.getPage(n)).getViewport({scale:1});if(my!==turn)return;
+      const d=document.createElement('div');d.className='pg';d.dataset.n=n;d.style.cssText=`width:${zoom}%;aspect-ratio:${v.width}/${v.height}`;
+      $('pages').append(d);watch.observe(d);
+    }
+    note();
+  }catch(e){if(my!==turn)return;if(f.url)note('이 사이트의 파일은 여기서 바로 볼 수 없어요. 구글 드라이브 링크를 써보세요.');else say(e?.name==='PasswordException'?'암호가 걸린 PDF는 열 수 없어요.':'이 파일을 열지 못했어요. PDF, JPG, PNG 파일인지 확인해주세요.')}
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  tab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const doc=tab!=='list';$('docs').hidden=!doc;document.querySelector('main').hidden=doc;document.body.classList.toggle('sheet',doc);
+  scrollTo(0,0);if(doc){show()}else{turn++;clear()}
+});
+$('upload').onclick=()=>$('file').click();
+// 송폼은 항상 하나: 새로 넣으면 이전 것을 대신한다
+const wipe=()=>store('readwrite',s=>s.clear());
+$('file').onchange=async()=>{
+  const x=$('file').files[0];$('file').value='';if(!x)return;
+  const type=x.type||(/\.pdf$/i.test(x.name)?'application/pdf':'');
+  if(type!=='application/pdf'&&!type.startsWith('image/'))return say('PDF나 사진만 올릴 수 있어요.');
+  let f,temp=false;
+  try{f={id:1,name:x.name,type,data:await x.arrayBuffer()}}catch{return say('파일을 읽지 못했어요. 다시 골라주세요.')}
+  try{await store('readwrite',s=>{s.clear();return s.put(f)})}catch{temp=true}
+  files=[f];P.sheets=[];P.save();await show();
+  if(temp)say('이 브라우저에 저장하지 못해서, 페이지를 닫으면 송폼이 사라져요.');
+};
+$('lform').onsubmit=async e=>{
+  e.preventDefault();const x=P.sheet($('lurl').value.trim(),'송폼');
+  if(!x)return say('구글 드라이브의 파일 링크나 .pdf로 끝나는 https 주소를 넣어주세요.');
+  files=[];P.sheets=[x];P.save();$('lurl').value='';await wipe().catch(()=>{});show();
+};
+$('del').onclick=async()=>{
+  if(!armed){armed=true;$('del').textContent='한 번 더 누르면 삭제';return}
+  try{await wipe()}catch{if(files.some(f=>f.id===1)&&!P.sheets.length)say('저장된 파일을 지우지 못했어요.')}
+  files=[];P.sheets=[];P.save();show();
+};
+P.changed=()=>{if(tab!=='list')show()};
+const size=d=>{zoom=Math.min(300,Math.max(50,zoom+d));show()};
+$('in').onclick=()=>size(25);$('out').onclick=()=>size(-25);
+store('readonly',s=>s.getAll()).then(a=>{if(!files.length)files=a;if(tab!=='list')show()}).catch(()=>{});
+}
+</script>
+</body>
+</html>

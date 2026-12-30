@@ -79,7 +79,7 @@ details{margin:20px 0 48px}summary{min-height:44px;font-weight:700;cursor:pointe
 </section>
 <main>
   <h1>찬양 연속듣기</h1>
-  <div class="row"><button id="paste" class="main">링크 업로드</button><button id="play" class="main">선택한 곡 재생</button></div>
+  <div class="row"><button id="paste" class="main">송리스트 업로드</button><button id="play" class="main">선택한 곡 재생</button></div>
   <p id="msg" role="status"></p>
   <ul id="list"></ul>
   <p class="sub">제목을 누르면 바로 재생되고, 끝나면 체크한 다음 곡으로 이어져요.</p>
@@ -90,37 +90,6 @@ details{margin:20px 0 48px}summary{min-height:44px;font-weight:700;cursor:pointe
 </main>
 <script>
 {
-const SAMPLE=`2. 성령이여 임하소서 C
-https://youtu.be/GYMdkme0NmU
-
-2. 나의 반석이신 하나님 G
-밴드: https://www.youtube.com/watch?v=nQp08Ej6zuo
-보컬: https://www.youtube.com/watch?v=mAMuubxco98
-
-3. 함께 지어져가네 F - G
-https://www.youtube.com/watch?v=TtH4qHWdTto
-+
-4. 기대 A
-https://youtu.be/uOUpjKfqQOY?t=243
-
-입례 찬송가:
-550장 시온의 영광이 빛나는 아침
-**1~4절
-https://www.youtube.com/watch?v=K482B2Sw4dY
-
-연합찬양팀 특송:
-나의 사랑 나의 어여쁜 자야 E- F
-https://www.youtube.com/watch?v=-LA2UkeA6t4
-
-교역자 특송:
-우리가 교회입니다 D - E - F - G
-https://www.youtube.com/watch?v=ex-U3q_9brg
-
-셀러브레이션:
-1. 성령의 불타는 교회
-+
-2. 부흥 있으리라 G
-https://www.youtube.com/watch?v=y6hW8EiZySc`;
 const $=i=>document.getElementById(i);
 const P=window.praise={sheets:[],changed(){},save(){save()}};
 let items=[],cur=-1,yt=null,ready=false;
@@ -180,7 +149,8 @@ function unpack(s){
     out.sheets=a.filter(x=>x[0]==='@').map(x=>P.sheet(String(x[4]),String(x[3]))).filter(Boolean);return out;
   }catch{return []}
 }
-const save=()=>{try{localStorage.setItem('praise',pack())}catch{}};
+const KEY='praise-list';
+const save=()=>{try{localStorage.setItem(KEY,pack())}catch{}};
 const say=m=>$('msg').textContent=m;
 
 function draw(){
@@ -219,9 +189,14 @@ function take(text){
   history.replaceState(null,'',location.pathname+location.search);
   load(a);$('edit').open=false;$('edit').hidden=true;say(`${a.length}개 영상을 찾았어요.`+(a.sheets.length?' 송폼도 있어요.':''));scrollTo(0,0);return true;
 }
-$('make').onclick=()=>take($('text').value);
+$('make').onclick=()=>{if(take($('text').value)){$('text').value='';if(ready)go(items.findIndex(i=>i.c))}};
+const box=m=>{$('edit').hidden=false;$('edit').open=true;$('text').focus();say(m)};
 $('paste').onclick=async()=>{
-  let t;try{t=await navigator.clipboard.readText()}catch{$('edit').hidden=false;$('edit').open=true;$('text').focus();return say('아래 칸을 길게 눌러 붙여넣어 주세요.')}
+  let t='',late=false;
+  const wait=setTimeout(()=>{late=true;box('복사한 내용을 읽지 못했어요. 아래 칸을 길게 눌러 붙여넣고 ‘목록 만들기’를 눌러주세요.')},4000);
+  try{t=await navigator.clipboard.readText()}catch{t=''}
+  clearTimeout(wait);
+  if(!/youtu\.?be/i.test(t||'')){if(!late)box(t?'복사한 내용에 유튜브 링크가 없어요. 카톡 송리스트를 복사했는지 확인하거나, 아래 칸에 붙여넣어 주세요.':'복사한 내용을 읽지 못했어요. 아래 칸을 길게 눌러 붙여넣고 ‘목록 만들기’를 눌러주세요.');return}
   if(take(t)&&ready)go(items.findIndex(i=>i.c));
 };
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
@@ -236,7 +211,8 @@ const start=()=>{
   if(shared){history.replaceState(null,'',location.pathname);if(take(shared))return true;}
   return false;};
 addEventListener('hashchange',start);
-if(!start()){const m=$('msg').textContent;let s=[];try{s=unpack(localStorage.getItem('praise')||'')}catch{}load(s.length?s:parse(SAMPLE));say(m)}
+try{localStorage.removeItem('praise')}catch{}
+if(!start()){const m=$('msg').textContent;let s=[];try{s=unpack(localStorage.getItem(KEY)||'')}catch{}load(s);say(m||(s.length?'':'카톡 송리스트를 복사한 뒤 ‘송리스트 업로드’를 눌러주세요.'))}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';
 api.onerror=()=>say('유튜브에 연결하지 못했어요. 인터넷 연결을 확인해주세요.');document.head.append(api);

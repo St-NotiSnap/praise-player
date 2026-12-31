@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="version" content="2026-12-31-2">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>찬양 연속듣기</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -203,6 +204,10 @@ addEventListener('hashchange',start);
 try{localStorage.removeItem('praise')}catch{}
 if(!start()){const m=$('msg').textContent;let s=[];try{s=unpack(localStorage.getItem(KEY)||'')}catch{}load(s);say(m||(s.length?'':'‘송리스트 업로드’를 눌러 카톡 송리스트를 붙여 넣어 주세요.'))}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// 사파리가 닫았던 창을 예전 페이지로 되살리면, 새 버전이 있는지 보고 다시 불러온다
+const VER=document.querySelector('meta[name=version]').content;let vchk=0;
+const fresh=()=>{if(Date.now()-vchk<5000)return;vchk=Date.now();fetch(location.pathname,{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/name="version" content="([^"]+)"/);if(m&&m[1]!==VER){try{if(sessionStorage.getItem('reloaded')===m[1])return;sessionStorage.setItem('reloaded',m[1])}catch{}location.reload()}}).catch(()=>{})};
+addEventListener('pageshow',fresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 const api=document.createElement('script');api.src='https://www.youtube.com/iframe_api';
 api.onerror=()=>say('유튜브에 연결하지 못했어요. 인터넷 연결을 확인해주세요.');document.head.append(api);
 }
